@@ -1,28 +1,23 @@
-import {useEffect, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import DateField from './DateField.jsx';
-
-function validateMinCapacity(rawValue) {
-  const trimmed = rawValue.trim();
-  if (trimmed === '') return {valid: true, value: ''};
-  if (!/^\d+$/.test(trimmed)) {
-    return {valid: false, error: 'Số người dự họp phải là số nguyên dương (ví dụ: 8)'};
-  }
-  const parsed = Number(trimmed);
-  if (!Number.isSafeInteger(parsed) || parsed < 1) {
-    return {valid: false, error: 'Số người dự họp phải là số nguyên dương (ví dụ: 8)'};
-  }
-  return {valid: true, value: String(parsed)};
-}
+import {parseMinCapacity} from './capacity.js';
 
 export default function RoomsView({onBookRoom}) {
   const [date, setDate] = useState('2027-03-15');
   const [minCapacity, setMinCapacity] = useState('');
   const [rooms, setRooms] = useState([]);
+  const [loadedKey, setLoadedKey] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [reloadNonce, setReloadNonce] = useState(0);
+  const inputRef = useRef(null);
 
-  const capacityValidation = validateMinCapacity(minCapacity);
-  const activeError = capacityValidation.valid ? error : capacityValidation.error;
+  const capacityValidation = parseMinCapacity(minCapacity, {withExample: true});
+  const normalizedCapacity = capacityValidation.value === null ? '' : String(capacityValidation.value);
+  const currentKey = `${date}|${normalizedCapacity}`;
+  const isValidationError = !capacityValidation.valid;
+  const activeError = isValidationError ? capacityValidation.error : error;
+  const isLoading = !isValidationError && !error && (loading || loadedKey !== currentKey);
 
   useEffect(() => {
     if (!capacityValidation.valid) {
@@ -31,40 +26,63 @@ export default function RoomsView({onBookRoom}) {
       return;
     }
 
-    let cancelled = false;
+    const controller = new AbortController();
     setLoading(true);
     setError('');
 
     const params = new URLSearchParams({date});
-    if (capacityValidation.value) {
-      params.set('minCapacity', capacityValidation.value);
+    if (normalizedCapacity) {
+      params.set('minCapacity', normalizedCapacity);
     }
 
-    fetch(`/api/rooms?${params.toString()}`)
+    fetch(`/api/rooms?${params.toString()}`, {signal: controller.signal})
       .then(async (response) => {
         const data = await response.json().catch(() => null);
         if (!response.ok) {
-          throw new Error(data?.error || 'Không tải được danh sách phòng');
+          const apiError = new Error(data?.error || 'Không tải được danh sách phòng');
+          apiError.isAppError = true;
+          throw apiError;
         }
         if (!Array.isArray(data)) {
-          throw new Error('Dữ liệu danh sách phòng không hợp lệ');
+          const shapeError = new Error('Dữ liệu danh sách phòng không hợp lệ');
+          shapeError.isAppError = true;
+          throw shapeError;
         }
         return data;
       })
       .then((data) => {
-        if (!cancelled) setRooms(data);
+        if (!controller.signal.aborted) {
+          setRooms(data);
+          setLoadedKey(currentKey);
+        }
       })
       .catch((err) => {
-        if (!cancelled) setError(err.message);
+        if (controller.signal.aborted || err?.name === 'AbortError') return;
+        const message = err?.isAppError && err.message
+          ? err.message
+          : 'Không thể kết nối đến máy chủ. Vui lòng thử lại.';
+        setError(message);
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       });
 
     return () => {
-      cancelled = true;
+      controller.abort();
     };
-  }, [date, capacityValidation.valid, capacityValidation.value]);
+  }, [date, capacityValidation.valid, normalizedCapacity, currentKey, reloadNonce]);
+
+  const handleDateChange = (nextDate) => {
+    if (!nextDate) return;
+    setDate(nextDate);
+  };
+
+  const handleClearCapacity = () => {
+    setMinCapacity('');
+    inputRef.current?.focus();
+  };
 
   return (
     <section className="page-section">
@@ -73,51 +91,67 @@ export default function RoomsView({onBookRoom}) {
       <div className="filter-bar">
         <DateField
           value={date}
-          onChange={setDate}
+          onChange={handleDateChange}
           prefix="Ngày: "
           className="date-pill"
           ariaLabel="Lọc theo ngày"
         />
-        <label className={`capacity-filter ${capacityValidation.valid ? '' : 'invalid'}`}>
-          <span className="capacity-filter-label">Số người dự họp:</span>
+        <div className={`capacity-filter ${isValidationError ? 'invalid' : ''}`}>
+          <label htmlFor="capacity-filter-input" className="capacity-filter-label">
+            Số người dự họp:
+          </label>
           <input
+            ref={inputRef}
+            id="capacity-filter-input"
             type="text"
             inputMode="numeric"
             className="capacity-filter-input"
             value={minCapacity}
             onChange={(event) => setMinCapacity(event.target.value)}
             placeholder="Tất cả"
-            aria-label="Số người dự họp"
-            aria-invalid={capacityValidation.valid ? undefined : 'true'}
-            aria-describedby={capacityValidation.valid ? undefined : 'capacity-filter-error'}
+            aria-invalid={isValidationError ? 'true' : undefined}
+            aria-describedby={isValidationError ? 'capacity-filter-error' : undefined}
           />
           {minCapacity !== '' && (
             <button
               type="button"
               className="capacity-filter-clear"
-              onClick={() => setMinCapacity('')}
+              onClick={handleClearCapacity}
               aria-label="Xóa lọc số người dự họp"
               title="Xóa lọc"
             >
               ×
             </button>
           )}
-        </label>
+        </div>
       </div>
 
-      {activeError && (
+      {isValidationError && (
         <p id="capacity-filter-error" className="feedback error" role="alert">
-          {activeError}
+          {capacityValidation.error}
         </p>
       )}
 
+      {!isValidationError && error && (
+        <div className="feedback-row" role="alert">
+          <p className="feedback error">{error}</p>
+          <button
+            type="button"
+            className="btn-secondary btn-retry"
+            onClick={() => setReloadNonce((n) => n + 1)}
+          >
+            Thử lại
+          </button>
+        </div>
+      )}
+
       {!activeError &&
-        (loading ? (
+        (isLoading ? (
           <p className="muted-text">Đang tải danh sách phòng...</p>
         ) : rooms.length === 0 ? (
           <p className="muted-text">
-            {capacityValidation.value
-              ? `Không có phòng họp nào chứa được từ ${capacityValidation.value} người.`
+            {normalizedCapacity
+              ? `Không có phòng họp nào chứa được từ ${normalizedCapacity} người.`
               : 'Hiện chưa có phòng họp nào.'}
           </p>
         ) : (

@@ -10,6 +10,7 @@ import {
   isBookingNotStarted,
   isValidTimeRange,
 } from '../src/date.js';
+import {parseMinCapacity} from '../src/capacity.js';
 import {db} from './db.js';
 
 const distDir = resolve(fileURLToPath(new URL('../dist', import.meta.url)));
@@ -80,20 +81,16 @@ createServer(async (request, response) => {
   }
   if (request.method === 'GET' && url.pathname === '/api/rooms') {
     const date = url.searchParams.get('date');
-    const rawMinCapacity = url.searchParams.get('minCapacity');
-    let minCapacity = null;
-
-    if (rawMinCapacity !== null && rawMinCapacity.trim() !== '') {
-      const trimmed = rawMinCapacity.trim();
-      if (!/^\d+$/.test(trimmed)) {
-        return send(response, 400, {error: 'Số người dự họp phải là số nguyên dương'});
-      }
-      const parsed = Number(trimmed);
-      if (!Number.isSafeInteger(parsed) || parsed < 1) {
-        return send(response, 400, {error: 'Số người dự họp phải là số nguyên dương'});
-      }
-      minCapacity = parsed;
+    const minCapacityValues = url.searchParams.getAll('minCapacity');
+    if (minCapacityValues.length > 1) {
+      return send(response, 400, {error: 'Tham số số người dự họp không hợp lệ'});
     }
+
+    const parsedCapacity = parseMinCapacity(minCapacityValues[0] ?? null);
+    if (!parsedCapacity.valid) {
+      return send(response, 400, {error: parsedCapacity.error});
+    }
+    const minCapacity = parsedCapacity.value;
 
     const rooms =
       minCapacity !== null

@@ -74,14 +74,31 @@ describe('Rooms capacity filter API', () => {
     assert.deepEqual(cap25.body, []);
   });
 
-  it('rejects negative numbers, zero, non-integers, and letters with 400 and a Vietnamese error', async () => {
-    const invalidValues = ['-1', '-8', '0', 'abc', '8abc', '8.5', '+8', '1e2'];
+  it('rejects negative numbers, zero, non-integers, letters, overflow, and duplicate params with 400', async () => {
+    const invalidValues = ['-1', '-8', '-0', '0', '000', 'abc', '8abc', '8.5', '8,5', '+8', '1e2', 'NaN', 'Infinity', '1 2', '８'];
     for (const value of invalidValues) {
       const res = await server.api(`/api/rooms?date=2027-03-15&minCapacity=${encodeURIComponent(value)}`);
       assert.equal(res.status, 400, `Expected 400 for minCapacity=${value}`);
-      assert.equal(typeof res.body.error, 'string');
-      assert.ok(res.body.error.length > 0);
+      assert.equal(res.body.error, 'Số người dự họp phải là số nguyên dương');
     }
+
+    const maxSafe = await server.api('/api/rooms?date=2027-03-15&minCapacity=9007199254740991');
+    assert.equal(maxSafe.status, 200);
+    assert.deepEqual(maxSafe.body, []);
+
+    for (const huge of ['9007199254740992', '99999999999999999999']) {
+      const res = await server.api(`/api/rooms?date=2027-03-15&minCapacity=${huge}`);
+      assert.equal(res.status, 400);
+      assert.equal(res.body.error, 'Số người dự họp quá lớn');
+    }
+
+    const duplicate = await server.api('/api/rooms?date=2027-03-15&minCapacity=8&minCapacity=abc');
+    assert.equal(duplicate.status, 400);
+    assert.equal(duplicate.body.error, 'Tham số số người dự họp không hợp lệ');
+
+    const padded = await server.api('/api/rooms?date=2027-03-15&minCapacity=%208%20');
+    assert.equal(padded.status, 200);
+    assert.equal(padded.body.length, 2);
 
     const health = await server.api('/api/health');
     assert.equal(health.status, 200);
