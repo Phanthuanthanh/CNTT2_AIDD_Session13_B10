@@ -1,0 +1,316 @@
+=== npm test (after fixes) ===
+
+> test
+> node --test
+
+TAP version 13
+# Subtest: Booking API
+    # Subtest: creates a single booking and reflects it in bookings and room availability
+    ok 1 - creates a single booking and reflects it in bookings and room availability
+      ---
+      duration_ms: 46.6453
+      type: 'test'
+      ...
+    # Subtest: rejects invalid booking payloads with 400
+    ok 2 - rejects invalid booking payloads with 400
+      ---
+      duration_ms: 33.5029
+      type: 'test'
+      ...
+    # Subtest: rejects overlapping bookings in the same room but allows adjacent slots and other rooms
+    ok 3 - rejects overlapping bookings in the same room but allows adjacent slots and other rooms
+      ---
+      duration_ms: 69.5904
+      type: 'test'
+      ...
+    # Subtest: handles weekly recurring bookings, validation, and partial conflicts
+    ok 4 - handles weekly recurring bookings, validation, and partial conflicts
+      ---
+      duration_ms: 45.5806
+      type: 'test'
+      ...
+    # Subtest: cancels a booking by status and frees the slot for re-booking
+    ok 5 - cancels a booking by status and frees the slot for re-booking
+      ---
+      duration_ms: 51.3491
+      type: 'test'
+      ...
+    # Subtest: cancels following occurrences in a weekly series
+    ok 6 - cancels following occurrences in a weekly series
+      ---
+      duration_ms: 34.3383
+      type: 'test'
+      ...
+    # Subtest: returns 404 when cancelling a non-existent booking
+    ok 7 - returns 404 when cancelling a non-existent booking
+      ---
+      duration_ms: 7.4114
+      type: 'test'
+      ...
+    # Subtest: (1) allows cancelling a booking that starts in the future
+    ok 8 - (1) allows cancelling a booking that starts in the future
+      ---
+      duration_ms: 36.0368
+      type: 'test'
+      ...
+    # Subtest: (2) rejects cancelling a booking that has already started or passed with 409 and Vietnamese message, keeping status booked
+    ok 9 - (2) rejects cancelling a booking that has already started or passed with 409 and Vietnamese message, keeping status booked
+      ---
+      duration_ms: 35.7649
+      type: 'test'
+      ...
+    # Subtest: (3) cancelling following occurrences only cancels unstarted occurrences
+    ok 10 - (3) cancelling following occurrences only cancels unstarted occurrences
+      ---
+      duration_ms: 24.1642
+      type: 'test'
+      ...
+    # Subtest: returns 404 when rescheduling a non-existent booking
+    ok 11 - returns 404 when rescheduling a non-existent booking
+      ---
+      duration_ms: 3.2016
+      type: 'test'
+      ...
+    # Subtest: rejects invalid time ranges when rescheduling with 400
+    ok 12 - rejects invalid time ranges when rescheduling with 400
+      ---
+      duration_ms: 24.1734
+      type: 'test'
+      ...
+    # Subtest: rejects rescheduling a cancelled booking with 409 and keeps original times
+    ok 13 - rejects rescheduling a cancelled booking with 409 and keeps original times
+      ---
+      duration_ms: 22.5205
+      type: 'test'
+      ...
+    # Subtest: rejects rescheduling a past or ongoing booking with 409 and keeps original times
+    ok 14 - rejects rescheduling a past or ongoing booking with 409 and keeps original times
+      ---
+      duration_ms: 27.615
+      type: 'test'
+      ...
+    1..14
+ok 1 - Booking API
+  ---
+  duration_ms: 847.0385
+  type: 'suite'
+  ...
+# Subtest: capacity filter helper
+    # Subtest: treats null, undefined, empty, and whitespace-only values as empty filter
+    ok 1 - treats null, undefined, empty, and whitespace-only values as empty filter
+      ---
+      duration_ms: 3.3544
+      type: 'test'
+      ...
+    # Subtest: parses valid positive integers including surrounding spaces and leading zeros
+    ok 2 - parses valid positive integers including surrounding spaces and leading zeros
+      ---
+      duration_ms: 0.7309
+      type: 'test'
+      ...
+    # Subtest: rejects negative numbers, zero, non-integers, letters, and full-width digits
+    ok 3 - rejects negative numbers, zero, non-integers, letters, and full-width digits
+      ---
+      duration_ms: 0.4466
+      type: 'test'
+      ...
+    # Subtest: reports a distinct error for integers exceeding MAX_SAFE_INTEGER
+    ok 4 - reports a distinct error for integers exceeding MAX_SAFE_INTEGER
+      ---
+      duration_ms: 1.2479
+      type: 'test'
+      ...
+    1..4
+ok 2 - capacity filter helper
+  ---
+  duration_ms: 9.7485
+  type: 'suite'
+  ...
+# Subtest: date helpers
+    # Subtest: formatDateVN converts YYYY-MM-DD to DD/MM/YYYY
+    ok 1 - formatDateVN converts YYYY-MM-DD to DD/MM/YYYY
+      ---
+      duration_ms: 4.4787
+      type: 'test'
+      ...
+    # Subtest: formatDateVN handles empty or non-ISO values gracefully
+    ok 2 - formatDateVN handles empty or non-ISO values gracefully
+      ---
+      duration_ms: 0.5133
+      type: 'test'
+      ...
+    # Subtest: addDaysISO adds days across month and year boundaries
+    ok 3 - addDaysISO adds days across month and year boundaries
+      ---
+      duration_ms: 3.9304
+      type: 'test'
+      ...
+    # Subtest: generateWeeklyDates returns weekly ISO dates for the given week count
+    ok 4 - generateWeeklyDates returns weekly ISO dates for the given week count
+      ---
+      duration_ms: 2.9739
+      type: 'test'
+      ...
+    # Subtest: isBookingNotStarted checks future date and same-day start time
+    ok 5 - isBookingNotStarted checks future date and same-day start time
+      ---
+      duration_ms: 1.4447
+      type: 'test'
+      ...
+    # Subtest: isValidTimeRange validates HH:MM format and endTime > startTime
+    ok 6 - isValidTimeRange validates HH:MM format and endTime > startTime
+      ---
+      duration_ms: 0.7076
+      type: 'test'
+      ...
+    # Subtest: reads the current time as Vietnam time on any machine
+    ok 7 - reads the current time as Vietnam time on any machine
+      ---
+      duration_ms: 2.8912
+      type: 'test'
+      ...
+    1..7
+ok 3 - date helpers
+  ---
+  duration_ms: 19.6247
+  type: 'suite'
+  ...
+# Subtest: Rooms capacity filter API
+    # Subtest: returns all rooms when minCapacity is omitted or blank
+    ok 1 - returns all rooms when minCapacity is omitted or blank
+      ---
+      duration_ms: 27.4061
+      type: 'test'
+      ...
+    # Subtest: filters rooms by minimum capacity and preserves bookedSlots for the selected date
+    ok 2 - filters rooms by minimum capacity and preserves bookedSlots for the selected date
+      ---
+      duration_ms: 16.78
+      type: 'test'
+      ...
+    # Subtest: handles exact capacity boundaries and returns an empty array when no room is large enough
+    ok 3 - handles exact capacity boundaries and returns an empty array when no room is large enough
+      ---
+      duration_ms: 18.7014
+      type: 'test'
+      ...
+    # Subtest: rejects negative numbers, zero, non-integers, letters, overflow, and duplicate params with 400
+    ok 4 - rejects negative numbers, zero, non-integers, letters, overflow, and duplicate params with 400
+      ---
+      duration_ms: 75.4643
+      type: 'test'
+      ...
+    1..4
+ok 4 - Rooms capacity filter API
+  ---
+  duration_ms: 557.3775
+  type: 'suite'
+  ...
+# Subtest: Booking API safety
+    # Subtest: answers 400 and stays alive on broken JSON
+    ok 1 - answers 400 and stays alive on broken JSON
+      ---
+      duration_ms: 56.0275
+      type: 'test'
+      ...
+    # Subtest: rejects a title made of spaces only
+    ok 2 - rejects a title made of spaces only
+      ---
+      duration_ms: 30.2325
+      type: 'test'
+      ...
+    # Subtest: rejects a date that does not exist
+    ok 3 - rejects a date that does not exist
+      ---
+      duration_ms: 11.1788
+      type: 'test'
+      ...
+    # Subtest: rejects a room that does not exist
+    ok 4 - rejects a room that does not exist
+      ---
+      duration_ms: 12.174
+      type: 'test'
+      ...
+    # Subtest: moves a booking to a free time
+    ok 5 - moves a booking to a free time
+      ---
+      duration_ms: 60.7876
+      type: 'test'
+      ...
+    # Subtest: refuses to move a booking onto another one
+    ok 6 - refuses to move a booking onto another one
+      ---
+      duration_ms: 33.9288
+      type: 'test'
+      ...
+    1..6
+ok 5 - Booking API safety
+  ---
+  duration_ms: 624.7793
+  type: 'suite'
+  ...
+1..5
+# tests 35
+# suites 5
+# pass 35
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1147.1554
+
+=== git log --stat ===
+commit 75e2c6f19e20d5625245e2d66a2f41b99c398497 (HEAD -> master)
+Author: phthuanthanh <phanthuanthanh270606@gmail.com>
+Date:   Wed Dec 30 09:17:35 2026 +0700
+
+    fix: address confirmed review findings for room capacity filter
+
+ server/index.js                |  21 ++++----
+ src/RoomsView.jsx              | 114 ++++++++++++++++++++++++++---------------
+ src/capacity.js                |  26 ++++++++++
+ src/styles.css                 |  41 +++++++++++++--
+ tests/capacity.test.js         |  44 ++++++++++++++++
+ tests/rooms-filter.api.test.js |  25 +++++++--
+ 6 files changed, 212 insertions(+), 59 deletions(-)
+
+commit 5a451f068361e1275edb752f3e1a5b996ee12881
+Author: phthuanthanh <phanthuanthanh270606@gmail.com>
+Date:   Wed Dec 30 09:11:59 2026 +0700
+
+    feat: filter meeting rooms by attendee capacity
+
+ server/index.js                |  20 +++++-
+ src/RoomsView.jsx              | 152 ++++++++++++++++++++++++++++++-----------
+ src/styles.css                 |  72 +++++++++++++++++++
+ tests/rooms-filter.api.test.js |  89 ++++++++++++++++++++++++
+ 4 files changed, 291 insertions(+), 42 deletions(-)
+
+commit aab83978761df671c5e51927bf925a83d31afe74
+Author: phthuanthanh <phanthuanthanh270606@gmail.com>
+Date:   Wed Dec 30 09:09:25 2026 +0700
+
+    chore: starting point
+
+ .gitignore                |    3 +
+ AGENTS.md                 |   14 +
+ docs/feature-request.md   |    3 +
+ index.html                |   12 +
+ package-lock.json         | 1792 +++++++++++++++++++++++++++++++++++++++++++++
+ package.json              |   23 +
+ server/db.js              |   31 +
+ server/index.js           |  301 ++++++++
+ src/App.jsx               |   51 ++
+ src/BookingForm.jsx       |  243 ++++++
+ src/DateField.jsx         |   31 +
+ src/MyBookingsView.jsx    |  160 ++++
+ src/RoomsView.jsx         |   88 +++
+ src/date.js               |   50 ++
+ src/main.jsx              |    5 +
+ src/styles.css            |  428 +++++++++++
+ tests/booking.api.test.js |  625 ++++++++++++++++
+ tests/date.test.js        |   60 ++
+ tests/safety.api.test.js  |   59 ++
+ tests/server-helper.js    |   56 ++
+ vite.config.js            |    4 +
+ 21 files changed, 4039 insertions(+)
